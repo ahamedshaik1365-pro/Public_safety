@@ -1,0 +1,57 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: publicsafety
+      POSTGRES_PASSWORD: publicsafety
+      POSTGRES_DB: publicsafety
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  mongo:
+    image: mongo:7
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+
+  neo4j:
+    image: neo4j:5
+    environment:
+      NEO4J_AUTH: neo4j/publicsafety
+    ports:
+      - "7474:7474"
+      - "7687:7687"
+    volumes:
+      - neo4j_data:/data
+
+  backend:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql+psycopg://publicsafety:publicsafety@postgres:5432/publicsafety
+      MONGODB_URL: mongodb://mongo:27017/public_safety
+      NEO4J_URI: bolt://neo4j:7687
+      NEO4J_USER: neo4j
+      NEO4J_PASSWORD: publicsafety
+      SECRET_KEY: replace-me
+      FRONTEND_ORIGIN: http://localhost:5173
+    depends_on:
+      - postgres
+      - mongo
+      - neo4j
+    ports:
+      - "8000:8000"
+
+  frontend:
+    build: ./frontend
+    depends_on:
+      - backend
+    ports:
+      - "8080:80"
+
+volumes:
+  postgres_data:
+  mongo_data:
+  neo4j_data:
